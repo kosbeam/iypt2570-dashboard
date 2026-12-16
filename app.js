@@ -4,6 +4,14 @@
   const spectrum = document.getElementById("spectrum");
   const state = { data: null, problem: 0, tab: "plan", status: "", kind: "", query: "" };
   const STORE = "iypt2570-key";
+  // ลิงก์เข้าใช้มีรูปแบบ …/#k=KEY เก็บ key ไว้ในเครื่องแล้วลบออกจากแถบที่อยู่
+  function takeKeyFromHash() {
+    const key = new URLSearchParams(location.hash.slice(1)).get("k");
+    if (!key) return false;
+    localStorage.setItem(STORE, key);
+    history.replaceState(null, "", location.pathname + location.search);
+    return true;
+  }
   const editLink = document.getElementById("edit");
   const logout = document.getElementById("logout");
   const scope = document.querySelector(".scope");
@@ -19,11 +27,11 @@
     document.getElementById("reload").hidden = true;
     document.getElementById("updated").textContent = "";
     main.innerHTML = `<form id="gate" class="gate"><h2>ใส่ key เพื่อเปิดกระดาน</h2>
-      <label for="key">key ของทีม</label>
+      <label for="key">ลิงก์เข้าใช้หรือ key ของทีม</label>
       <input id="key" type="password" autocomplete="current-password" required>
       <button type="submit" class="button primary">เปิดกระดาน</button>
       <p class="gate-msg" role="alert">${esc(message || "")}</p>
-      <p class="sub">ขอ key จากผู้ดูแลทีม</p></form>`;
+      <p class="sub">ขอลิงก์เข้าใช้จากผู้ดูแลทีม</p></form>`;
   }
 
   async function load() {
@@ -36,7 +44,7 @@
       // ส่งเป็นข้อความธรรมดา เพื่อให้ Apps Script รับได้โดยไม่ต้อง preflight
       const res = await fetch(cfg.apiUrl, { method: "POST", body: JSON.stringify({ key }) });
       const body = await res.json();
-      if (!body.ok) { localStorage.removeItem(STORE); lock("key ไม่ถูกต้องหรือถูกเปลี่ยนแล้ว"); return; }
+      if (!body.ok) { localStorage.removeItem(STORE); lock("ลิงก์หรือ key นี้ใช้ไม่ได้ อาจถูกรีเซ็ตแล้ว"); return; }
       const { overview, plan, gear, refs } = body;
       editLink.href = body.sheetUrl;
       scope.hidden = editLink.hidden = logout.hidden = false;
@@ -145,7 +153,7 @@
 
   function go(p) {
     Object.assign(state, { problem: p, tab: "plan", status: "", kind: "", query: "" });
-    history.replaceState(null, "", p ? `#${p}` : location.pathname + location.search);
+    history.replaceState(null, "", p ? `#p=${p}` : location.pathname + location.search);
     render();
   }
 
@@ -177,12 +185,14 @@
   logout.addEventListener("click", () => { localStorage.removeItem(STORE); lock(); });
   main.addEventListener("submit", (e) => {
     e.preventDefault();
-    const key = document.getElementById("key").value.trim();
+    const key = document.getElementById("key").value.trim().split("#k=").pop();
     if (!key) return;
     localStorage.setItem(STORE, key);
     load();
   });
 
-  state.problem = Number(location.hash.slice(1)) || 0;
+  takeKeyFromHash();
+  state.problem = Number(new URLSearchParams(location.hash.slice(1)).get("p")) || 0;
+  addEventListener("hashchange", () => { if (takeKeyFromHash()) { state.data = null; load(); } });
   load();
 })();

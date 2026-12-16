@@ -1,24 +1,38 @@
 // วางโค้ดนี้ใน Apps Script ของ Google Sheet (ส่วนขยาย > Apps Script)
 // key เก็บใน Script Properties ไม่อยู่ในชีตและไม่อยู่ใน GitHub
 
+const SITE = 'https://kosbeam.github.io/iypt2570-dashboard/';
+
 function onOpen() {
   SpreadsheetApp.getUi()
     .createMenu('Dashboard')
-    .addItem('ดู key ปัจจุบัน', 'showKey')
-    .addItem('รีเซ็ต key', 'resetKey')
+    .addItem('ดูลิงก์เข้าใช้', 'showLink')
+    .addItem('รีเซ็ตลิงก์ (ยกเลิกลิงก์เก่า)', 'resetKey')
     .addToUi();
 }
 
-function resetKey() {
-  const key = Utilities.getUuid().replace(/-/g, '').slice(0, 20);
-  PropertiesService.getScriptProperties().setProperty('KEY', key);
-  SpreadsheetApp.getUi().alert('key ใหม่ (key เก่าใช้ไม่ได้แล้ว)', key, SpreadsheetApp.getUi().ButtonSet.OK);
+// สุ่ม 32 ตัวอักษร ตัดตัวที่อ่านสับสน (I, O, 0, 1) ออก
+function newKey() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, Utilities.getUuid() + Utilities.getUuid());
+  return bytes.map((b) => chars[(b + 256) % 32]).join('');
 }
 
-function showKey() {
+function resetKey() {
+  const key = newKey();
+  PropertiesService.getScriptProperties().setProperty('KEY', key);
+  alertLink('สร้างลิงก์ใหม่แล้ว ลิงก์เก่าใช้ไม่ได้', key);
+}
+
+function showLink() {
   const key = PropertiesService.getScriptProperties().getProperty('KEY');
   if (!key) return resetKey();
-  SpreadsheetApp.getUi().alert('key ปัจจุบัน', key, SpreadsheetApp.getUi().ButtonSet.OK);
+  alertLink('ลิงก์เข้าใช้ (ใครมีลิงก์นี้จะเปิดดูได้)', key);
+}
+
+function alertLink(title, key) {
+  const ui = SpreadsheetApp.getUi();
+  ui.alert(title, SITE + '#k=' + key, ui.ButtonSet.OK);
 }
 
 function doPost(e) {
