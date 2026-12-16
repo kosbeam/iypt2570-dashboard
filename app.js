@@ -12,7 +12,6 @@
     history.replaceState(null, "", location.pathname + location.search);
     return true;
   }
-  const logout = document.getElementById("logout");
   const scope = document.querySelector(".scope");
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const num = (v) => Number(String(v ?? "").replace(/[,\s]/g, "")) || 0;
@@ -22,29 +21,24 @@
   function lock(message) {
     state.data = null;
     spectrum.innerHTML = "";
-    scope.hidden = logout.hidden = true;
+    scope.hidden = true;
     document.getElementById("updated").textContent = "";
-    main.innerHTML = `<form id="gate" class="gate"><h2>ใส่ key เพื่อเปิดกระดาน</h2>
-      <label for="key">ลิงก์เข้าใช้หรือ key ของทีม</label>
-      <input id="key" type="password" autocomplete="current-password" required>
-      <button type="submit" class="button primary">เปิดกระดาน</button>
-      <p class="gate-msg" role="alert">${esc(message || "")}</p>
-      <p class="sub">ขอลิงก์เข้าใช้จากผู้ดูแลทีม</p></form>`;
+    main.innerHTML = `<p class="loading" role="alert">${esc(message)}</p>`;
   }
 
   async function load() {
     const key = localStorage.getItem(STORE);
     if (!cfg.apiUrl) { lock("ยังไม่ได้ตั้งค่า URL ของ Apps Script ใน config.js"); return; }
-    if (!key) { lock(); return; }
+    if (!key) { lock("เปิดกระดานด้วยลิงก์ที่ได้จากผู้ดูแลทีม"); return; }
     document.getElementById("updated").textContent = "กำลังโหลด";
-    if (!state.data) main.innerHTML = `<p class="loading">กำลังตรวจ key และอ่านข้อมูล</p>`;
+    if (!state.data) main.innerHTML = `<p class="loading">กำลังอ่านข้อมูล</p>`;
     try {
       // ส่งเป็นข้อความธรรมดา เพื่อให้ Apps Script รับได้โดยไม่ต้อง preflight
       const res = await fetch(cfg.apiUrl, { method: "POST", body: JSON.stringify({ key }) });
       const body = await res.json();
-      if (!body.ok) { localStorage.removeItem(STORE); lock("ลิงก์หรือ key นี้ใช้ไม่ได้ อาจถูกรีเซ็ตแล้ว"); return; }
+      if (!body.ok) { localStorage.removeItem(STORE); lock("ลิงก์นี้ใช้ไม่ได้แล้ว ขอลิงก์ใหม่จากผู้ดูแลทีม"); return; }
       const { overview, plan, gear, refs } = body;
-      scope.hidden = logout.hidden = false;
+      scope.hidden = false;
       // แถวอุปกรณ์ที่ใช้ร่วมกันมีช่อง "ข้อ" เป็นข้อความ จึงนับเป็น 0
       const gearRows = gear.filter((g) => g["รายการ"]).map((g) => ({ ...g, p: num(g["ข้อ"]) }));
       const problems = overview.filter((o) => num(o["ข้อ"]) > 0).map((o) => {
@@ -65,7 +59,7 @@
       document.getElementById("updated").textContent = `อัปเดตเมื่อ ${new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" })} น.`;
       render();
     } catch (err) {
-      lock("เชื่อมต่อข้อมูลไม่ได้ ตรวจอินเทอร์เน็ตแล้วใส่ key อีกครั้ง");
+      lock("เชื่อมต่อข้อมูลไม่ได้ ตรวจอินเทอร์เน็ตแล้วรีเฟรชหน้านี้");
     }
   }
 
@@ -177,15 +171,6 @@
     state.query = e.target.value;
     document.getElementById("refs").innerHTML = refRows(state.data.problems.find((p) => p.p === state.problem).refs);
   });
-  logout.addEventListener("click", () => { localStorage.removeItem(STORE); lock(); });
-  main.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const key = document.getElementById("key").value.trim().split("#k=").pop();
-    if (!key) return;
-    localStorage.setItem(STORE, key);
-    load();
-  });
-
   takeKeyFromHash();
   state.problem = Number(new URLSearchParams(location.hash.slice(1)).get("p")) || 0;
   addEventListener("hashchange", () => { if (takeKeyFromHash()) { state.data = null; load(); } });
