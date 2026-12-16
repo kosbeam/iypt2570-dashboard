@@ -12,7 +12,6 @@
     history.replaceState(null, "", location.pathname + location.search);
     return true;
   }
-  const editLink = document.getElementById("edit");
   const logout = document.getElementById("logout");
   const scope = document.querySelector(".scope");
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -23,8 +22,7 @@
   function lock(message) {
     state.data = null;
     spectrum.innerHTML = "";
-    scope.hidden = editLink.hidden = logout.hidden = true;
-    document.getElementById("reload").hidden = true;
+    scope.hidden = logout.hidden = true;
     document.getElementById("updated").textContent = "";
     main.innerHTML = `<form id="gate" class="gate"><h2>ใส่ key เพื่อเปิดกระดาน</h2>
       <label for="key">ลิงก์เข้าใช้หรือ key ของทีม</label>
@@ -46,9 +44,7 @@
       const body = await res.json();
       if (!body.ok) { localStorage.removeItem(STORE); lock("ลิงก์หรือ key นี้ใช้ไม่ได้ อาจถูกรีเซ็ตแล้ว"); return; }
       const { overview, plan, gear, refs } = body;
-      editLink.href = body.sheetUrl;
-      scope.hidden = editLink.hidden = logout.hidden = false;
-      document.getElementById("reload").hidden = false;
+      scope.hidden = logout.hidden = false;
       // แถวอุปกรณ์ที่ใช้ร่วมกันมีช่อง "ข้อ" เป็นข้อความ จึงนับเป็น 0
       const gearRows = gear.filter((g) => g["รายการ"]).map((g) => ({ ...g, p: num(g["ข้อ"]) }));
       const problems = overview.filter((o) => num(o["ข้อ"]) > 0).map((o) => {
@@ -181,7 +177,6 @@
     state.query = e.target.value;
     document.getElementById("refs").innerHTML = refRows(state.data.problems.find((p) => p.p === state.problem).refs);
   });
-  document.getElementById("reload").addEventListener("click", load);
   logout.addEventListener("click", () => { localStorage.removeItem(STORE); lock(); });
   main.addEventListener("submit", (e) => {
     e.preventDefault();

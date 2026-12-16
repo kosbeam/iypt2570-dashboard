@@ -55,7 +55,6 @@ function doPost(e) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   return json({
     ok: true,
-    sheetUrl: ss.getUrl(),
     overview: rows(ss, 'ภาพรวม', 'A4:H16'),
     plan: rows(ss, 'แผนรายข้อ'),
     gear: rows(ss, 'อุปกรณ์'),
