@@ -3,50 +3,44 @@
   const main = document.getElementById("main");
   const spectrum = document.getElementById("spectrum");
   const state = { data: null, problem: 0, tab: "plan", status: "", kind: "", query: "" };
-  document.getElementById("edit").href = `https://docs.google.com/spreadsheets/d/${cfg.sheetId}/edit`;
-
+  const STORE = "iypt2570-key";
+  const editLink = document.getElementById("edit");
+  const logout = document.getElementById("logout");
+  const scope = document.querySelector(".scope");
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const num = (v) => Number(String(v ?? "").replace(/[,\s]/g, "")) || 0;
   const pct = (a, b) => (b ? Math.round((100 * a) / b) : 0);
   const isReady = (s) => s === "มีแล้ว" || s === "ยืมได้";
 
-  function parseCSV(text) {
-    const rows = [[]];
-    let cell = "", quoted = false;
-    for (let i = 0; i < text.length; i++) {
-      const ch = text[i];
-      if (quoted) {
-        if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }
-        else if (ch === '"') quoted = false;
-        else cell += ch;
-      } else if (ch === '"') quoted = true;
-      else if (ch === ",") { rows.at(-1).push(cell); cell = ""; }
-      else if (ch === "\n") { rows.at(-1).push(cell.replace(/\r$/, "")); cell = ""; rows.push([]); }
-      else cell += ch;
-    }
-    if (cell || rows.at(-1).length) rows.at(-1).push(cell);
-    const [head = [], ...body] = rows.filter((r) => r.length);
-    return body.map((r) => Object.fromEntries(head.map((h, i) => [h.trim(), (r[i] ?? "").trim()])));
-  }
-
-  async function sheet(name, range, mustHave) {
-    const res = await fetch(cfg.csvUrl(name, range), { cache: "no-store" });
-    const text = await res.text();
-    if (!res.ok || text.trimStart().startsWith("<")) throw new Error("private");
-    const rows = parseCSV(text);
-    if (!rows.length || !(mustHave in rows[0])) throw new Error(`missing:${name}`);
-    return rows;
+  function lock(message) {
+    state.data = null;
+    spectrum.innerHTML = "";
+    scope.hidden = editLink.hidden = logout.hidden = true;
+    document.getElementById("reload").hidden = true;
+    document.getElementById("updated").textContent = "";
+    main.innerHTML = `<form id="gate" class="gate"><h2>ใส่ key เพื่อเปิดกระดาน</h2>
+      <label for="key">key ของทีม</label>
+      <input id="key" type="password" autocomplete="current-password" required>
+      <button type="submit" class="button primary">เปิดกระดาน</button>
+      <p class="gate-msg" role="alert">${esc(message || "")}</p>
+      <p class="sub">ขอ key จากผู้ดูแลทีม</p></form>`;
   }
 
   async function load() {
+    const key = localStorage.getItem(STORE);
+    if (!cfg.apiUrl) { lock("ยังไม่ได้ตั้งค่า URL ของ Apps Script ใน config.js"); return; }
+    if (!key) { lock(); return; }
     document.getElementById("updated").textContent = "กำลังโหลด";
+    if (!state.data) main.innerHTML = `<p class="loading">กำลังตรวจ key และอ่านข้อมูล</p>`;
     try {
-      const [overview, plan, gear, refs] = await Promise.all([
-        sheet("ภาพรวม", "A4:H16", "ชื่อไทย"),
-        sheet("แผนรายข้อ", "", "ฟิสิกส์ที่ต้องศึกษา"),
-        sheet("อุปกรณ์", "", "รายการ"),
-        sheet("อ้างอิง_Kit", "", "รายการอ้างอิง"),
-      ]);
+      // ส่งเป็นข้อความธรรมดา เพื่อให้ Apps Script รับได้โดยไม่ต้อง preflight
+      const res = await fetch(cfg.apiUrl, { method: "POST", body: JSON.stringify({ key }) });
+      const body = await res.json();
+      if (!body.ok) { localStorage.removeItem(STORE); lock("key ไม่ถูกต้องหรือถูกเปลี่ยนแล้ว"); return; }
+      const { overview, plan, gear, refs } = body;
+      editLink.href = body.sheetUrl;
+      scope.hidden = editLink.hidden = logout.hidden = false;
+      document.getElementById("reload").hidden = false;
       // แถวอุปกรณ์ที่ใช้ร่วมกันมีช่อง "ข้อ" เป็นข้อความ จึงนับเป็น 0
       const gearRows = gear.filter((g) => g["รายการ"]).map((g) => ({ ...g, p: num(g["ข้อ"]) }));
       const problems = overview.filter((o) => num(o["ข้อ"]) > 0).map((o) => {
@@ -67,11 +61,7 @@
       document.getElementById("updated").textContent = `อัปเดตเมื่อ ${new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" })} น.`;
       render();
     } catch (err) {
-      document.getElementById("updated").textContent = "";
-      const why = String(err.message).startsWith("missing:")
-        ? `อ่านแผ่นงาน “${esc(err.message.slice(8))}” ไม่พบคอลัมน์ที่ต้องใช้ ตรวจว่านำเข้าไฟล์ Excel ครบทุกแผ่นและไม่ได้เปลี่ยนชื่อหัวตาราง`
-        : "อ่าน Google Sheet ไม่ได้ เปิด Sheet แล้วกด แชร์ เลือก “ทุกคนที่มีลิงก์” ให้สิทธิ์ผู้มีสิทธิ์อ่าน จากนั้นกดโหลดข้อมูลใหม่";
-      main.innerHTML = `<div class="error"><h2>ยังแสดงข้อมูลไม่ได้</h2><p>${why}</p></div>`;
+      lock("เชื่อมต่อข้อมูลไม่ได้ ตรวจอินเทอร์เน็ตแล้วใส่ key อีกครั้ง");
     }
   }
 
@@ -184,6 +174,14 @@
     document.getElementById("refs").innerHTML = refRows(state.data.problems.find((p) => p.p === state.problem).refs);
   });
   document.getElementById("reload").addEventListener("click", load);
+  logout.addEventListener("click", () => { localStorage.removeItem(STORE); lock(); });
+  main.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const key = document.getElementById("key").value.trim();
+    if (!key) return;
+    localStorage.setItem(STORE, key);
+    load();
+  });
 
   state.problem = Number(location.hash.slice(1)) || 0;
   load();

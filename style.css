@@ -33,6 +33,10 @@ button,.button{cursor:pointer;text-decoration:none}
 .line:focus-visible{outline:3px solid #6d8cff}
 
 main{padding-block:28px 64px}
+[hidden]{display:none!important}
+.gate{display:grid;gap:10px;max-width:380px;margin:32px auto;background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:24px}
+.gate h2{font-size:1.35rem}.gate p{margin:0}
+.gate-msg{color:#a12a2a;min-height:1.65em}
 .loading,.empty{color:var(--muted)}
 .error{background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:20px;max-width:640px}
 

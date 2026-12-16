@@ -15,17 +15,18 @@
   <h1>กระดานเตรียมโจทย์ IYPT 2570</h1>
   <div class="top-actions">
     <span id="updated" role="status"></span>
-    <button type="button" id="reload">โหลดข้อมูลใหม่</button>
-    <a id="edit" class="button primary" target="_blank" rel="noopener">แก้ข้อมูลใน Sheet</a>
+    <button type="button" id="reload" hidden>โหลดข้อมูลใหม่</button>
+    <button type="button" id="logout" hidden>ออกจากระบบ</button>
+    <a id="edit" class="button primary" target="_blank" rel="noopener" hidden>แก้ข้อมูลใน Sheet</a>
   </div>
 </header>
 
-<section class="scope" aria-label="สเปกตรัมความพร้อมของโจทย์ 10 ข้อ">
+<section class="scope" hidden aria-label="สเปกตรัมความพร้อมของโจทย์ 10 ข้อ">
   <p class="scope-note">แต่ละเส้นคือโจทย์หนึ่งข้อ เส้นสว่างขึ้นตามอุปกรณ์ที่พร้อมแล้ว กดที่เส้นเพื่อดูรายละเอียด</p>
   <div id="spectrum" class="spectrum"></div>
 </section>
 
-<main id="main"><p class="loading">กำลังอ่านข้อมูลจาก Google Sheet</p></main>
+<main id="main"><p class="loading">กำลังเปิดกระดาน</p></main>
 
 <script src="config.js"></script>
 <script src="app.js"></script>
